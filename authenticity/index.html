@@ -1670,6 +1670,7 @@ ONLINE STORE / RESERVE PRODUCT
 .city-help{font-size:11px;opacity:.7}
 .checkout-summary{margin:22px 0;padding:16px;border:1px solid var(--border);border-radius:14px;background:rgba(255,255,255,.04)}
 .checkout-summary-row{display:flex;justify-content:space-between;margin:6px 0}
+.coupon-panel{margin:0 0 18px;padding:14px;border:1px solid rgba(212,175,55,.35);border-radius:14px;background:rgba(212,175,55,.07)}.coupon-entry{display:flex;gap:8px;margin-top:9px}.coupon-entry input{flex:1;min-width:0;padding:11px 12px;border:1px solid rgba(255,255,255,.2);border-radius:9px;background:rgba(255,255,255,.07);color:var(--ivory);font:inherit;text-transform:uppercase}.coupon-entry button{padding:10px 14px;border:0;border-radius:9px;background:var(--gold);color:#111;font-weight:700;cursor:pointer}.coupon-status{font-size:12px;margin-top:8px;min-height:18px}.coupon-discount{color:#75e6a4}
 .checkout-message{margin-top:14px;font-size:14px;line-height:1.5}
 .checkout-success{padding:18px;border:1px solid rgba(100,200,120,.35);border-radius:14px;background:rgba(70,150,90,.08)}
 .checkout-error{color:#ffb4b4}
@@ -3329,7 +3330,16 @@ BACK TO TOP BUTTON
 <div class="checkout-summary-row"><span>Product</span><strong>STELORA™ Reserve Collection</strong></div>
 <div class="checkout-summary-row"><span>Pack</span><strong id="checkoutPack">400 g</strong></div>
 <div class="checkout-summary-row"><span>Quantity</span><strong id="checkoutQuantity">1</strong></div>
-<div class="checkout-summary-row"><span>Total</span><strong id="checkoutTotal">₹269</strong></div>
+<div class="checkout-summary-row"><span>Subtotal</span><strong id="checkoutSubtotal">₹269</strong></div>
+<div class="checkout-summary-row coupon-discount" id="checkoutDiscountRow" style="display:none"><span>STELORA10 discount (10%)</span><strong id="checkoutDiscount">−₹0</strong></div>
+<div class="checkout-summary-row"><span>Amount payable</span><strong id="checkoutTotal">₹269</strong></div>
+</div>
+
+<div class="coupon-panel">
+<strong>🎉 Get 10% OFF with STELORA10</strong>
+<p style="font-size:12px;margin:3px 0 0">Valid on website orders from 1–7 December 2026.</p>
+<div class="coupon-entry"><input id="couponCode" type="text" value="STELORA10" maxlength="24" aria-label="Coupon code" autocomplete="off"><button type="button" id="applyCouponButton">Apply</button></div>
+<div id="couponStatus" class="coupon-status" aria-live="polite">Enter STELORA10 and apply your discount.</div>
 </div>
 
 <div class="checkout-grid">
@@ -3620,6 +3630,7 @@ function openCheckout(){
     document.getElementById('checkoutPack').textContent=storeState.size;
     document.getElementById('checkoutQuantity').textContent=storeState.qty;
     document.getElementById('checkoutTotal').textContent='₹'+(storeState.price*storeState.qty);
+    if(window.refreshSteloraCouponPreview) window.refreshSteloraCouponPreview();
 
     // A customer may return from PhonePe without paying. The browser can
     // restore this page from its back-forward cache, including the hidden
@@ -3702,7 +3713,8 @@ async function submitCheckout(event){
             state:String(formData.get('state')||'').trim(),
             pincode:String(formData.get('pincode')||'').trim(),
             pack_size:storeState.size,
-            quantity:storeState.qty
+            quantity:storeState.qty,
+            coupon_code:(document.getElementById('couponCode')?.dataset.applied==='true'?document.getElementById('couponCode').value.trim().toUpperCase():'')
         };
 
         const {data,error}=await getSupabaseClient().functions.invoke('create-order',{body:payload});
@@ -3752,6 +3764,36 @@ async function retryPhonePePayment(orderNumber,button,message){
         message.innerHTML+='<br><span style="font-size:12px">'+(error?.message||'Unable to start payment.')+'</span>';
     }
 }
+
+
+function steloraCheckoutSubtotal(){
+ const selected=document.querySelector('.pack-option.selected');
+ const price=Number(selected?.dataset.price||269);
+ const qty=Number(document.getElementById('checkoutQuantity')?.textContent||1);
+ return price*qty;
+}
+window.refreshSteloraCouponPreview=function(){
+ const code=document.getElementById('couponCode');
+ if(!code)return;
+ code.dataset.applied='false';
+ const subtotal=steloraCheckoutSubtotal();
+ const valid=code.value.trim().toUpperCase()==='STELORA10';
+ const now=new Date();
+ const start=new Date('2026-12-01T00:00:00+05:30');
+ const end=new Date('2026-12-08T00:00:00+05:30');
+ const active=now>=start&&now<end;
+ const discount=valid&&active?Math.round(subtotal*10)/100:0;
+ document.getElementById('checkoutSubtotal').textContent='₹'+subtotal.toLocaleString('en-IN');
+ document.getElementById('checkoutDiscountRow').style.display=discount>0?'flex':'none';
+ document.getElementById('checkoutDiscount').textContent='−₹'+discount.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+ document.getElementById('checkoutTotal').textContent='₹'+(subtotal-discount).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+ const status=document.getElementById('couponStatus');
+ if(valid&&active){code.dataset.applied='true';status.textContent='Coupon applied! You save ₹'+discount.toFixed(2)+'.';status.style.color='#75e6a4';}
+ else if(!active){status.textContent='This offer is valid from 1–7 December 2026.';status.style.color='#ffcf8a';}
+ else{status.textContent='Please enter a valid coupon code.';status.style.color='#ffb4b4';}
+};
+document.getElementById('applyCouponButton').addEventListener('click',window.refreshSteloraCouponPreview);
+document.getElementById('couponCode').addEventListener('input',function(){this.dataset.applied='false';});
 
 document.getElementById('checkoutForm').addEventListener('submit',submitCheckout);
 
