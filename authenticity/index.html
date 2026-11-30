@@ -3634,8 +3634,15 @@ function openCheckout(){
     document.getElementById('customerPincode').value='';
     document.getElementById('checkoutPack').textContent=storeState.size;
     document.getElementById('checkoutQuantity').textContent=storeState.qty;
-    document.getElementById('checkoutTotal').textContent='₹'+(storeState.price*storeState.qty);
-    if(window.refreshSteloraCouponPreview) window.refreshSteloraCouponPreview();
+    document.getElementById('checkoutSubtotal').textContent='₹'+(storeState.price*storeState.qty).toLocaleString('en-IN');
+    document.getElementById('checkoutDiscountRow').style.display='none';
+    document.getElementById('checkoutDiscount').textContent='−₹0.00';
+    document.getElementById('checkoutTotal').textContent='₹'+(storeState.price*storeState.qty).toLocaleString('en-IN');
+    const couponCode=document.getElementById('couponCode');
+    couponCode.dataset.applied='false';
+    const couponStatus=document.getElementById('couponStatus');
+    couponStatus.textContent='Enter STELORA10 and click Apply to receive 10% off.';
+    couponStatus.style.color='';
 
     // A customer may return from PhonePe without paying. The browser can
     // restore this page from its back-forward cache, including the hidden
