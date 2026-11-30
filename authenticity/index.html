@@ -4121,6 +4121,8 @@ function startCheckout(){
       if($('checkoutPack')) $('checkoutPack').textContent=state.size;
       if($('checkoutQuantity')) $('checkoutQuantity').textContent=state.qty;
       if($('checkoutTotal')) $('checkoutTotal').textContent='₹'+(state.price*state.qty).toLocaleString('en-IN');
+      if(window.storeState){window.storeState.size=state.size;window.storeState.price=state.price;window.storeState.mrp=state.mrp;window.storeState.image=state.image;window.storeState.qty=state.qty;}
+      if(window.refreshSteloraCouponPreview) window.refreshSteloraCouponPreview();
       modal.classList.add('show'); modal.setAttribute('aria-hidden','false');
     }
   };
