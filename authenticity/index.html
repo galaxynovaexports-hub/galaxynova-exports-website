@@ -4132,9 +4132,16 @@ function startCheckout(){
     if(modal){
       if($('checkoutPack')) $('checkoutPack').textContent=state.size;
       if($('checkoutQuantity')) $('checkoutQuantity').textContent=state.qty;
-      if($('checkoutTotal')) $('checkoutTotal').textContent='₹'+(state.price*state.qty).toLocaleString('en-IN');
+      const subtotal=state.price*state.qty;
+      if($('checkoutSubtotal')) $('checkoutSubtotal').textContent='₹'+subtotal.toLocaleString('en-IN');
+      if($('checkoutDiscountRow')) $('checkoutDiscountRow').style.display='none';
+      if($('checkoutDiscount')) $('checkoutDiscount').textContent='−₹0.00';
+      if($('checkoutTotal')) $('checkoutTotal').textContent='₹'+subtotal.toLocaleString('en-IN');
+      const couponCode=$('couponCode');
+      if(couponCode) couponCode.dataset.applied='false';
+      const couponStatus=$('couponStatus');
+      if(couponStatus){couponStatus.textContent='Enter STELORA10 and click Apply to receive 10% off.';couponStatus.style.color='';}
       if(window.storeState){window.storeState.size=state.size;window.storeState.price=state.price;window.storeState.mrp=state.mrp;window.storeState.image=state.image;window.storeState.qty=state.qty;}
-      if(window.refreshSteloraCouponPreview) window.refreshSteloraCouponPreview();
       modal.classList.add('show'); modal.setAttribute('aria-hidden','false');
     }
   };
